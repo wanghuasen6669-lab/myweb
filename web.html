@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>连词大冒险</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft YaHei", sans-serif;
+        }
+
+        body {
+            background: linear-gradient(to bottom, #87CEEB, #98FB98);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        .game-container {
+            max-width: 900px;
+            margin: 20px auto;
+            padding: 20px;
+        }
+
+        .status-bar {
+            display: flex;
+            justify-content: space-between;
+            background: #fff;
+            padding: 15px;
+            border-radius: 15px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+        }
+
+        .energy, .stars {
+            font-size: 18px;
+            font-weight: bold;
+            color: #ff4444;
+        }
+
+        .stars {
+            color: #FFD700;
+        }
+
+        .island-nav {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .island-btn {
+            padding: 10px 15px;
+            border: none;
+            border-radius: 20px;
+            background: #fff;
+            cursor: pointer;
+            transition: 0.3s;
+        }
+
+        .island-btn.active {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .game-area {
+            background: rgba(255,255,255,0.9);
+            border-radius: 20px;
+            padding: 30px;
+            text-align: center;
+            box-shadow: 0 6px 15px rgba(0,0,0,0.1);
+        }
+
+        .level-title {
+            font-size: 24px;
+            margin-bottom: 10px;
+            color: #333;
+        }
+
+        .cn-tip {
+            font-size: 18px;
+            color: #e53935;
+            background: #fff3e0;
+            padding: 10px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            font-weight: bold;
+        }
+
+        .game-scene {
+            position: relative;
+            height: 200px;
+            background: #f0f8ff;
+            border-radius: 15px;
+            margin: 20px 0;
+            overflow: hidden;
+        }
+
+        .character {
+            position: absolute;
+            left: 50px;
+            bottom: 20px;
+            width: 60px;
+            height: 60px;
+            background: #FF6347;
+            border-radius: 50%;
+            transition: left 1s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .bridge {
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            transform: translate(-50%, -50%);
+            width: 200px;
+            height: 30px;
+            background: #D2B48C;
+            border-radius: 5px;
+            display: none;
+        }
+
+        .bridge.show {
+            display: block;
+        }
+
+        .sentence-area {
+            min-height: 80px;
+            border: 2px dashed #666;
+            border-radius: 15px;
+            margin: 20px 0;
+            padding: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 10px;
+            flex-wrap: wrap;
+        }
+
+        .word-pool {
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+            flex-wrap: wrap;
+            margin: 20px 0;
+        }
+
+        .word-card {
+            padding: 12px 18px;
+            background: #2196F3;
+            color: white;
+            border-radius: 30px;
+            cursor: grab;
+            user-select: none;
+            transition: 0.2s;
+        }
+
+        .word-card.conj {
+            background: #FF9800;
+            font-weight: bold;
+        }
+
+        .word-card:hover {
+            transform: scale(1.05);
+        }
+
+        .game-btn {
+            padding: 12px 25px;
+            border: none;
+            border-radius: 30px;
+            margin: 0 10px;
+            cursor: pointer;
+            font-size: 16px;
+            transition: 0.3s;
+        }
+
+        .check-btn {
+            background: #4CAF50;
+            color: white;
+        }
+
+        .reset-btn {
+            background: #ff4444;
+            color: white;
+        }
+
+        .voice-btn {
+            background: #9C27B0;
+            color: white;
+        }
+
+        .modal {
+            position: fixed;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: white;
+            padding: 30px;
+            border-radius: 20px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+            z-index: 999;
+            display: none;
+        }
+
+        .modal.show {
+            display: block;
+        }
+
+        .particle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #FFD700;
+            border-radius: 50%;
+            pointer-events: none;
+            animation: particle-fly 1s forwards;
+        }
+
+        @keyframes particle-fly {
+            0% { transform: scale(1); opacity: 1; }
+            100% { transform: scale(0) translateY(-50px); opacity: 0; }
+        }
+
+        .skin-gallery {
+            margin-top: 30px;
+            padding: 20px;
+            background: #fff;
+            border-radius: 15px;
+        }
+
+        .skin-item {
+            display: inline-block;
+            width: 50px;
+            height: 50px;
+            border-radius: 50%;
+            margin: 5px;
+            background: #ccc;
+            cursor: pointer;
+        }
+
+        .skin-item.unlocked {
+            border: 3px solid #FFD700;
+        }
+    </style>
+</head>
+<body>
+    <div class="game-container">
+        <div class="status-bar">
+            <div class="energy">💖 能量值: <span id="energy">10</span></div>
+            <div class="stars">⭐ 星星: <span id="stars">0</span></div>
+        </div>
+
+        <div class="island-nav">
+            <button class="island-btn active" data-island="home">家庭岛</button>
+            <button class="island-btn" data-island="school">学校岛</button>
+            <button class="island-btn" data-island="animal">动物岛</button>
+            <button class="island-btn" data-island="food">食物岛</button>
+            <button class="island-btn" data-island="festival">节日岛</button>
+        </div>
+
+        <div class="game-area">
+            <h2 class="level-title" id="level-title">第1关 - 家庭岛</h2>
+            <div class="cn-tip" id="cn-tip">中文提示：我爱我的家人</div>
+            
+            <div class="game-scene">
+                <div class="character" id="character">👧</div>
+                <div class="bridge" id="bridge"></div>
+            </div>
+
+            <div class="sentence-area" id="sentence-area" ondrop="drop(event)" ondragover="allowDrop(event)"></div>
+            <div class="word-pool" id="word-pool"></div>
+
+            <button class="game-btn check-btn" onclick="checkSentence()">✅ 提交句子</button>
+            <button class="game-btn reset-btn" onclick="resetLevel()">🔄 重置</button>
+            <button class="game-btn voice-btn" onclick="readSentence()">🔊 朗读</button>
+        </div>
+
+        <div class="skin-gallery">
+            <h3>角色皮肤</h3>
+            <div class="skin-item unlocked" data-skin="👧">👧</div>
+            <div class="skin-item" data-skin="👦">👦</div>
+            <div class="skin-item" data-skin="🐱">🐱</div>
+            <div class="skin-item" data-skin="🐶">🐶</div>
+        </div>
+    </div>
+
+    <div class="modal" id="modal">
+        <h3 id="modal-text"></h3>
+        <br>
+        <button class="game-btn" onclick="closeModal()">确定</button>
+    </div>
+
+    <script>
+        const gameData = {
+            currentIsland: "home",
+            currentLevel: 1,
+            energy: 10,
+            stars: 0,
+            characterSkin: "👧",
+            levels: {
+                home: [
+                    { words: ["I", "love", "my", "family"], conj: "and", answer: "I love my family", cn: "我爱我的家人" },
+                    { words: ["My", "mom", "can", "cook"], conj: "and", answer: "My mom can cook", cn: "我的妈妈会做饭" },
+                    { words: ["I", "like", "dogs", "but", "not", "cats"], conj: "but", answer: "I like dogs but not cats", cn: "我喜欢狗但是不喜欢猫" },
+                    { words: ["I", "am", "happy", "because", "I", "love", "my", "family"], conj: "because", answer: "I am happy because I love my family", cn: "我很开心因为我爱我的家人" },
+                    { words: ["I", "am", "happy", "so", "I", "smile"], conj: "so", answer: "I am happy so I smile", cn: "我很开心所以我微笑" }
+                ],
+                school: [
+                    { words: ["I", "go", "to", "school"], conj: "and", answer: "I go to school", cn: "我去上学" },
+                    { words: ["I", "read", "books", "and", "write"], conj: "and", answer: "I read books and write", cn: "我读书和写字" },
+                    { words: ["I", "like", "art", "but", "not", "PE"], conj: "but", answer: "I like art but not PE", cn: "我喜欢美术但是不喜欢体育" },
+                    { words: ["I", "study", "because", "I", "want", "to", "learn"], conj: "because", answer: "I study because I want to learn", cn: "我学习因为我想要学知识" },
+                    { words: ["I", "study", "hard", "so", "I", "am", "good"], conj: "so", answer: "I study hard so I am good", cn: "我努力学习所以我很优秀" }
+                ],
+                animal: [
+                    { words: ["The", "cat", "is", "cute"], conj: "and", answer: "The cat is cute", cn: "这只猫很可爱" },
+                    { words: ["The", "dog", "runs", "and", "jumps"], conj: "and", answer: "The dog runs and jumps", cn: "这只狗跑和跳" },
+                    { words: ["The", "bird", "can", "fly", "but", "not", "swim"], conj: "but", answer: "The bird can fly but not swim", cn: "鸟会飞但是不会游泳" },
+                    { words: ["Fish", "swim", "because", "they", "live", "in", "water"], conj: "because", answer: "Fish swim because they live in water", cn: "鱼游泳因为它们生活在水里" },
+                    { words: ["Pandas", "are", "cute", "so", "we", "love", "them"], conj: "so", answer: "Pandas are cute so we love them", cn: "熊猫很可爱所以我们喜欢它们" }
+                ],
+                food: [
+                    { words: ["I", "eat", "apples"], conj: "and", answer: "I eat apples", cn: "我吃苹果" },
+                    { words: ["The", "cake", "is", "sweet", "and", "yummy"], conj: "and", answer: "The cake is sweet and yummy", cn: "蛋糕又甜又好吃" },
+                    { words: ["Candy", "is", "yummy", "but", "not", "healthy"], conj: "but", answer: "Candy is yummy but not healthy", cn: "糖果好吃但是不健康" },
+                    { words: ["I", "drink", "milk", "because", "it", "is", "good"], conj: "because", answer: "I drink milk because it is good", cn: "我喝牛奶因为它有益健康" },
+                    { words: ["I", "am", "hungry", "so", "I", "eat", "bread"], conj: "so", answer: "I am hungry so I eat bread", cn: "我饿了所以我吃面包" }
+                ],
+                festival: [
+                    { words: ["I", "like", "festivals"], conj: "and", answer: "I like festivals", cn: "我喜欢节日" },
+                    { words: ["We", "sing", "and", "dance"], conj: "and", answer: "We sing and dance", cn: "我们唱歌和跳舞" },
+                    { words: ["The", "fireworks", "are", "bright", "but", "loud"], conj: "but", answer: "The fireworks are bright but loud", cn: "烟花很亮但是很吵" },
+                    { words: ["I", "am", "happy", "because", "my", "family", "is", "here"], conj: "because", answer: "I am happy because my family is here", cn: "我很开心因为家人都在" },
+                    { words: ["The", "festival", "is", "fun", "so", "I", "enjoy", "it"], conj: "so", answer: "The festival is fun so I enjoy it", cn: "节日很有趣所以我很喜欢" }
+                ]
+            }
+        };
+
+        function initGame() {
+            loadLocalData();
+            renderLevel();
+            updateStatus();
+            initIslands();
+            initSkins();
+        }
+
+        function loadLocalData() {
+            const save = localStorage.getItem("wordGameSave");
+            if (save) {
+                try {
+                    const data = JSON.parse(save);
+                    gameData.currentIsland = data.currentIsland || "home";
+                    gameData.currentLevel = data.currentLevel || 1;
+                    gameData.energy = data.energy || 10;
+                    gameData.stars = data.stars || 0;
+                    gameData.characterSkin = data.characterSkin || "👧";
+                } catch (e) {
+                    localStorage.removeItem("wordGameSave");
+                }
+            }
+        }
+
+        function saveGame() {
+            localStorage.setItem("wordGameSave", JSON.stringify(gameData));
+        }
+
+        function renderLevel() {
+            const level = gameData.levels[gameData.currentIsland][gameData.currentLevel - 1];
+            document.getElementById("level-title").textContent = `第${gameData.currentLevel}关 - ${getIslandName()}`;
+            document.getElementById("cn-tip").textContent = "💡 中文提示：" + level.cn;
+            
+            document.getElementById("word-pool").innerHTML = "";
+            document.getElementById("sentence-area").innerHTML = "";
+            
+            const allWords = [...level.words];
+            shuffleArray(allWords);
+            
+            allWords.forEach(word => {
+                const card = document.createElement("div");
+                card.className = `word-card ${word === level.conj ? 'conj' : ''}`;
+                card.draggable = true;
+                card.textContent = word;
+                card.dataset.word = word;
+                card.addEventListener("dragstart", drag);
+                document.getElementById("word-pool").appendChild(card);
+            });
+        }
+
+        function allowDrop(ev) {
+            ev.preventDefault();
+        }
+
+        function drag(ev) {
+            ev.dataTransfer.setData("text", ev.target.dataset.word);
+        }
+
+        function drop(ev) {
+            ev.preventDefault();
+            const word = ev.dataTransfer.getData("text");
+            const card = document.createElement("div");
+            card.className = "word-card";
+            card.textContent = word;
+            card.dataset.word = word;
+            card.addEventListener("dragstart", drag);
+            ev.target.appendChild(card);
+        }
+
+        function checkSentence() {
+            const area = document.getElementById("sentence-area");
+            const userSentence = Array.from(area.children).map(c => c.dataset.word).join(" ");
+            const level = gameData.levels[gameData.currentIsland][gameData.currentLevel - 1];
+            
+            if (userSentence.trim() === level.answer) {
+                createParticles();
+                gameData.stars++;
+                moveCharacter();
+                showModal("✅ 造句正确！获得1颗星星！");
+                nextLevel();
+            } else {
+                gameData.energy = Math.max(0, gameData.energy - 1);
+                showModal("❌ 句子不正确，能量值-1！");
+            }
+            
+            updateStatus();
+            saveGame();
+        }
+
+        function moveCharacter() {
+            const char = document.getElementById("character");
+            const currentLeft = parseInt(char.style.left || "50px");
+            char.style.left = Math.min(currentLeft + 100, 600) + "px";
+            
+            document.getElementById("bridge").classList.add("show");
+            setTimeout(() => {
+                document.getElementById("bridge").classList.remove("show");
+            }, 1000);
+        }
+
+        function nextLevel() {
+            if (gameData.currentLevel < 5) {
+                gameData.currentLevel++;
+            } else {
+                gameData.currentLevel = 1;
+                showModal("🎉 岛屿通关！");
+            }
+            setTimeout(renderLevel, 1500);
+        }
+
+        function resetLevel() {
+            renderLevel();
+        }
+
+        function readSentence() {
+            const area = document.getElementById("sentence-area");
+            const text = Array.from(area.children).map(c => c.textContent).join(" ");
+            const utterance = new SpeechSynthesisUtterance(text);
+            utterance.lang = "en-US";
+            speechSynthesis.speak(utterance);
+        }
+
+        function createParticles() {
+            for (let i = 0; i < 20; i++) {
+                const p = document.createElement("div");
+                p.className = "particle";
+                p.style.left = Math.random() * 100 + "%";
+                p.style.top = Math.random() * 100 + "%";
+                document.body.appendChild(p);
+                setTimeout(() => p.remove(), 1000);
+            }
+        }
+
+        function showModal(text) {
+            const modal = document.getElementById("modal");
+            document.getElementById("modal-text").textContent = text;
+            modal.classList.add("show");
+        }
+
+        function closeModal() {
+            document.getElementById("modal").classList.remove("show");
+        }
+
+        function initIslands() {
+            document.querySelectorAll(".island-btn").forEach(btn => {
+                btn.addEventListener("click", () => {
+                    document.querySelectorAll(".island-btn").forEach(b => b.classList.remove("active"));
+                    btn.classList.add("active");
+                    gameData.currentIsland = btn.dataset.island;
+                    gameData.currentLevel = 1;
+                    renderLevel();
+                    saveGame();
+                });
+            });
+        }
+
+        function initSkins() {
+            document.querySelectorAll(".skin-item").forEach(item => {
+                item.addEventListener("click", () => {
+                    if (item.classList.contains("unlocked") || gameData.stars >= 5) {
+                        gameData.characterSkin = item.dataset.skin;
+                        document.getElementById("character").textContent = gameData.characterSkin;
+                        if (!item.classList.contains("unlocked")) {
+                            gameData.stars -= 5;
+                            item.classList.add("unlocked");
+                            updateStatus();
+                            saveGame();
+                        }
+                    } else {
+                        showModal("⭐ 需要5颗星星解锁皮肤！");
+                    }
+                });
+            });
+        }
+
+        function getIslandName() {
+            const names = { home: "家庭岛", school: "学校岛", animal: "动物岛", food: "食物岛", festival: "节日岛" };
+            return names[gameData.currentIsland];
+        }
+
+        function updateStatus() {
+            document.getElementById("energy").textContent = gameData.energy;
+            document.getElementById("stars").textContent = gameData.stars;
+            document.getElementById("character").textContent = gameData.characterSkin;
+        }
+
+        function shuffleArray(arr) {
+            for (let i = arr.length - 1; i > 0; i--) {
+                const j = Math.floor(Math.random() * (i + 1));
+                [arr[i], arr[j]] = [arr[j], arr[i]];
+            }
+        }
+
+        window.onload = initGame;
+    </script>
+</body>
+</html>
